@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correct AI — Model Reel Video Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#02000D;
+    --navy:#07203F;
+    --cream:#EBDED4;
+    --tan:#D9AA90;
+    --rust:#A65E46;
+    --navy-soft: rgba(7,32,63,0.55);
+    --hair: rgba(235,222,212,0.14);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+
+  body{
+    background:var(--ink);
+    color:var(--cream);
+    font-family:'Inter', sans-serif;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--rust); color:var(--ink); }
+
+  a{ color:inherit; }
+
+  .mono{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+  }
+
+  /* ---------- Letterbox frame ---------- */
+  .letterbox-top, .letterbox-bottom{
+    position:fixed;
+    left:0; right:0;
+    height:clamp(10px, 2.6vw, 26px);
+    background:#000;
+    z-index:60;
+    pointer-events:none;
+  }
+  .letterbox-top{ top:0; }
+  .letterbox-bottom{ bottom:0; }
+
+  .frame-corner{
+    position:fixed;
+    z-index:61;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.12em;
+    color:rgba(235,222,212,0.55);
+    pointer-events:none;
+  }
+  .fc-tl{ top:8px; left:16px; }
+  .fc-tr{ top:8px; right:16px; }
+  .fc-bl{ bottom:8px; left:16px; }
+  .fc-br{ bottom:8px; right:16px; }
+
+  main{ padding-top:clamp(10px,2.6vw,26px); padding-bottom:clamp(10px,2.6vw,26px); }
+
+  section{
+    position:relative;
+    padding:clamp(64px,10vw,140px) clamp(24px,7vw,96px);
+  }
+
+  /* ---------- Nav / scrubber ---------- */
+  .scrubber{
+    position:sticky;
+    top:clamp(10px,2.6vw,26px);
+    z-index:40;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:14px clamp(24px,7vw,96px);
+    background:rgba(2,0,13,0.72);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--hair);
+  }
+  .scrubber .dot{
+    width:8px; height:8px; border-radius:50%;
+    background:var(--rust);
+    box-shadow:0 0 0 3px rgba(166,94,70,0.25);
+    flex-shrink:0;
+  }
+  .scrubber .rail{
+    position:relative;
+    flex:1;
+    height:2px;
+    background:var(--hair);
+  }
+  .scrubber .rail-fill{
+    position:absolute; top:0; left:0; height:100%;
+    width:0%;
+    background:linear-gradient(90deg, var(--tan), var(--rust));
+    transition:width 0.15s linear;
+  }
+  .scrubber .code{ font-size:11px; color:var(--tan); white-space:nowrap; }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    min-height:92vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:flex-start;
+    padding-top:clamp(90px, 14vw, 170px);
+    background:
+      radial-gradient(ellipse 90% 60% at 30% 0%, rgba(7,32,63,0.9), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 100% 100%, rgba(166,94,70,0.18), transparent 60%),
+      var(--ink);
+    border-bottom:1px solid var(--hair);
+  }
+  .hero .eyebrow{
+    font-size:11px;
+    color:var(--tan);
+    margin-bottom:22px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .rec-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--rust);
+    animation:blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+  .hero h1{
+    font-family:'Playfair Display', serif;
+    font-weight:600;
+    font-size:clamp(48px, 9vw, 118px);
+    line-height:0.98;
+    letter-spacing:-0.01em;
+    color:var(--cream);
+  }
+  .hero h1 em{
+    font-style:italic;
+    font-weight:500;
+    color:var(--tan);
+  }
+  .hero .sub{
+    margin-top:28px;
+    max-width:560px;
+    font-size:clamp(16px,1.6vw,19px);
+    line-height:1.6;
+    color:rgba(235,222,212,0.72);
+    font-weight:300;
+  }
+  .hero .tag-row{
+    margin-top:44px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    padding:8px 14px;
+    border:1px solid var(--hair);
+    border-radius:2px;
+    color:var(--tan);
+  }
+
+  .aspect-badge{
+    position:absolute;
+    right:clamp(24px,7vw,96px);
+    top:clamp(90px,14vw,170px);
+    text-align:right;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(235,222,212,0.4);
+    line-height:1.8;
+  }
+
+  /* ---------- Section headers ---------- */
+  .sec-head{
+    display:flex;
+    align-items:baseline;
+    gap:18px;
+    margin-bottom:56px;
+  }
+  .sec-num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    color:var(--rust);
+  }
+  .sec-title{
+    font-family:'Playfair Display', serif;
+    font-weight:600;
+    font-size:clamp(30px,4vw,46px);
+    color:var(--cream);
+  }
+  .sec-line{
+    flex:1;
+    height:1px;
+    background:var(--hair);
+  }
+
+  /* ---------- Concept ---------- */
+  .concept{
+    background:var(--navy);
+    border-bottom:1px solid var(--hair);
+  }
+  .concept blockquote{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-weight:400;
+    font-size:clamp(24px,3.4vw,40px);
+    line-height:1.45;
+    max-width:920px;
+    color:var(--cream);
+  }
+  .concept blockquote .hl{ color:var(--tan); font-style:normal; font-weight:600; }
+  .concept .cite{
+    margin-top:32px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:rgba(235,222,212,0.5);
+  }
+
+  /* ---------- Tools ---------- */
+  .tools-grid{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:1px;
+    background:var(--hair);
+    border:1px solid var(--hair);
+  }
+  @media (max-width:980px){ .tools-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .tools-grid{ grid-template-columns:1fr; } }
+
+  .tool-card{
+    background:var(--ink);
+    padding:30px 24px 26px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    min-height:230px;
+    position:relative;
+    transition:background 0.35s ease;
+  }
+  .tool-card:hover{ background:#050014; }
+  .tool-card .idx{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(235,222,212,0.35);
+  }
+  .tool-card .role{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color:var(--rust);
+    margin-top:18px;
+  }
+  .tool-card h3{
+    font-family:'Playfair Display', serif;
+    font-size:24px;
+    font-weight:600;
+    margin-top:8px;
+    color:var(--cream);
+  }
+  .tool-card p{
+    margin-top:14px;
+    font-size:13.5px;
+    line-height:1.55;
+    color:rgba(235,222,212,0.6);
+    font-weight:300;
+  }
+  .tool-card .bar{
+    position:absolute; left:0; bottom:0; height:3px; width:0%;
+    background:linear-gradient(90deg,var(--tan),var(--rust));
+    transition:width 0.5s ease;
+  }
+  .tool-card:hover .bar{ width:100%; }
+
+  /* ---------- Workflow timeline ---------- */
+  .timeline{
+    background:linear-gradient(180deg, var(--ink), #04010b);
+  }
+  .tl-wrap{
+    position:relative;
+    max-width:880px;
+  }
+  .tl-track{
+    position:absolute;
+    left:15px;
+    top:6px;
+    bottom:6px;
+    width:2px;
+    background:var(--hair);
+  }
+  .tl-track-fill{
+    position:absolute;
+    left:0; top:0;
+    width:100%;
+    height:0%;
+    background:linear-gradient(180deg, var(--tan), var(--rust));
+    transition:height 0.2s ease;
+  }
+  .tl-step{
+    position:relative;
+    padding-left:56px;
+    padding-bottom:64px;
+    opacity:0.35;
+    transform:translateX(-6px);
+    transition:opacity 0.5s ease, transform 0.5s ease;
+  }
+  .tl-step:last-child{ padding-bottom:0; }
+  .tl-step.active{ opacity:1; transform:translateX(0); }
+  .tl-marker{
+    position:absolute;
+    left:0; top:2px;
+    width:32px; height:32px;
+    border-radius:50%;
+    border:1px solid var(--hair);
+    background:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(235,222,212,0.5);
+    transition:all 0.4s ease;
+    z-index:2;
+  }
+  .tl-step.active .tl-marker{
+    border-color:var(--rust);
+    color:var(--cream);
+    background:var(--rust);
+    box-shadow:0 0 0 5px rgba(166,94,70,0.18);
+  }
+  .tl-time{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--tan);
+    margin-bottom:8px;
+    display:block;
+  }
+  .tl-step h4{
+    font-family:'Playfair Display', serif;
+    font-size:clamp(20px,2.4vw,26px);
+    font-weight:600;
+    color:var(--cream);
+    margin-bottom:8px;
+  }
+  .tl-step p{
+    font-size:14.5px;
+    line-height:1.6;
+    color:rgba(235,222,212,0.6);
+    font-weight:300;
+    max-width:560px;
+  }
+
+  /* ---------- Selected Work — sticky reel stack ---------- */
+  .reel{
+    background:linear-gradient(180deg, #04010b, var(--ink) 6%, var(--ink) 94%, var(--navy));
+  }
+  .reel-intro{
+    max-width:640px;
+    color:rgba(235,222,212,0.6);
+    font-weight:300;
+    font-size:15px;
+    line-height:1.6;
+    margin-top:-30px;
+    margin-bottom:64px;
+  }
+  .reel-stack{ position:relative; }
+  .reel-item-wrap{
+    position:relative;
+    height:150vh;
+  }
+  .reel-item-wrap:last-child{ height:100vh; }
+
+  .reel-card{
+    position:sticky;
+    top:clamp(76px,10vw,116px);
+    height:min(76vh,660px);
+    display:grid;
+    grid-template-columns:1.15fr 0.85fr;
+    gap:56px;
+    align-items:center;
+    background:
+      linear-gradient(155deg, rgba(7,32,63,0.9), rgba(2,0,13,0.96));
+    border:1px solid var(--hair);
+    border-radius:20px;
+    padding:clamp(28px,3.4vw,56px);
+    box-shadow:0 40px 90px -40px rgba(0,0,0,0.7);
+    overflow:hidden;
+  }
+  .reel-card::before{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:radial-gradient(circle at 90% 10%, rgba(217,170,144,0.10), transparent 55%);
+    pointer-events:none;
+  }
+
+  .reel-info{ position:relative; z-index:1; }
+  .reel-index{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-size:clamp(48px,6vw,84px);
+    color:rgba(235,222,212,0.10);
+    line-height:1;
+    margin-bottom:6px;
+  }
+  .reel-collection{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.14em;
+    color:var(--rust);
+  }
+  .reel-info h3{
+    font-family:'Playfair Display', serif;
+    font-weight:600;
+    font-size:clamp(26px,3vw,38px);
+    color:var(--cream);
+    margin-top:10px;
+  }
+  .reel-info p{
+    margin-top:16px;
+    font-size:14.5px;
+    line-height:1.65;
+    color:rgba(235,222,212,0.62);
+    font-weight:300;
+    max-width:420px;
+  }
+  .reel-meta{
+    margin-top:26px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .reel-meta span{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:rgba(235,222,212,0.4);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .reel-meta .rust-dot{
+    width:5px;height:5px;border-radius:50%;background:var(--rust);
+  }
+
+  .phone-frame{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:230px;
+    aspect-ratio:9/16;
+    margin:0 auto;
+    border-radius:26px;
+    border:2px solid rgba(235,222,212,0.22);
+    background:#000;
+    overflow:hidden;
+    box-shadow:0 30px 70px -25px rgba(0,0,0,0.75), 0 0 0 6px rgba(2,0,13,0.4);
+  }
+  .phone-frame .notch{
+    position:absolute;
+    top:9px; left:50%;
+    transform:translateX(-50%);
+    width:50px; height:5px;
+    border-radius:4px;
+    background:rgba(0,0,0,0.65);
+    z-index:3;
+  }
+  .phone-frame video{
+    width:100%; height:100%;
+    object-fit:cover;
+    display:block;
+  }
+  .sound-btn{
+    position:absolute;
+    right:10px; bottom:10px;
+    z-index:3;
+    width:34px; height:34px;
+    border-radius:50%;
+    border:1px solid rgba(235,222,212,0.3);
+    background:rgba(2,0,13,0.55);
+    backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:border-color 0.25s ease, background 0.25s ease;
+  }
+  .sound-btn:hover{ border-color:var(--tan); }
+  .phone-frame.unmuted .sound-btn{ background:rgba(166,94,70,0.65); border-color:var(--rust); }
+  .sound-btn svg{ width:15px; height:15px; }
+  .sound-btn .icon-on{ display:none; }
+  .phone-frame.unmuted .sound-btn .icon-off{ display:none; }
+  .phone-frame.unmuted .sound-btn .icon-on{ display:block; }
+
+  @media (max-width:760px){
+    .reel-item-wrap{ height:auto; }
+    .reel-card{
+      position:relative;
+      top:auto;
+      height:auto;
+      grid-template-columns:1fr;
+      margin-bottom:28px;
+    }
+    .phone-frame{ max-width:180px; }
+  }
+
+  /* ---------- Closing ---------- */
+  .closing{
+    background:var(--navy);
+    text-align:center;
+    border-top:1px solid var(--hair);
+  }
+  .closing .sec-head{ justify-content:center; }
+  .closing h2{
+    font-family:'Playfair Display', serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:clamp(30px,4.4vw,52px);
+    max-width:760px;
+    margin:0 auto 28px;
+    color:var(--cream);
+  }
+  .closing p{
+    color:rgba(235,222,212,0.6);
+    font-weight:300;
+    max-width:520px;
+    margin:0 auto 40px;
+    line-height:1.6;
+  }
+  .cta{
+    display:inline-flex;
+    align-items:center;
+    gap:12px;
+    padding:16px 30px;
+    border:1px solid var(--tan);
+    color:var(--cream);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    text-decoration:none;
+    transition:all 0.3s ease;
+  }
+  .cta:hover{
+    background:var(--rust);
+    border-color:var(--rust);
+  }
+
+  footer{
+    padding:26px clamp(24px,7vw,96px);
+    display:flex;
+    justify-content:space-between;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:rgba(235,222,212,0.35);
+    border-top:1px solid var(--hair);
+  }
+
+  .reveal{
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="letterbox-top"></div>
+<div class="letterbox-bottom"></div>
+<div class="frame-corner fc-tl">CORRECT AI</div>
+<div class="frame-corner fc-tr">2.39:1</div>
+<div class="frame-corner fc-bl">REEL_001</div>
+<div class="frame-corner fc-br" id="clock">00:00:00:00</div>
+
+<main>
+
+  <div class="scrubber">
+    <span class="dot"></span>
+    <div class="rail"><div class="rail-fill" id="railFill"></div></div>
+    <span class="code" id="scrubCode">SCROLL — 000%</span>
+  </div>
+
+  <section class="hero">
+    <div class="aspect-badge">
+      SEQ. AI_ADV_0X<br>
+      DIR. CORRECT AI<br>
+      GRADE. NEUTRAL / BLUE
+    </div>
+    <div class="eyebrow"><span class="rec-dot"></span> MODEL REEL — VIDEO WORKFLOW</div>
+    <h1>Correct <em>AI</em></h1>
+    <p class="sub">Premium cinematic AI advertisements — where storytelling, realistic AI characters, and luxury visuals are cut together into product films built for the feed.</p>
+    <div class="tag-row">
+      <span class="tag">AI CHARACTER FILM</span>
+      <span class="tag">CINEMATIC GRADE</span>
+      <span class="tag">SOCIAL-FIRST CUT</span>
+    </div>
+  </section>
+
+  <section class="concept">
+    <div class="sec-head"><span class="sec-num">01</span><h2 class="sec-title reveal">The Concept</h2><div class="sec-line"></div></div>
+    <blockquote class="reveal">
+      Build <span class="hl">premium, cinematic</span> AI advertisements — blending storytelling, <span class="hl">realistic AI characters</span>, and luxury visuals into product-first films made to hold attention on social.
+    </blockquote>
+    <div class="cite reveal">CREATIVE DIRECTION — CORRECT AI</div>
+  </section>
+
+  <section class="tools">
+    <div class="sec-head"><span class="sec-num">02</span><h2 class="sec-title reveal">The Toolkit</h2><div class="sec-line"></div></div>
+    <div class="tools-grid reveal">
+      <div class="tool-card">
+        <div><span class="idx">T.01</span><div class="role">WRITING</div><h3>ChatGPT</h3></div>
+        <p>Script writing, concept development, and prompt engineering.</p>
+        <div class="bar"></div>
+      </div>
+      <div class="tool-card">
+        <div><span class="idx">T.02</span><div class="role">PLANNING</div><h3>Flow AI</h3></div>
+        <p>Cinematic shot planning and AI scene generation.</p>
+        <div class="bar"></div>
+      </div>
+      <div class="tool-card">
+        <div><span class="idx">T.03</span><div class="role">CASTING</div><h3>Seedance</h3></div>
+        <p>AI character generation with consistent character identity across shots.</p>
+        <div class="bar"></div>
+      </div>
+      <div class="tool-card">
+        <div><span class="idx">T.04</span><div class="role">GENERATION</div><h3>Higgsfield AI</h3></div>
+        <p>AI video generation and cinematic animation.</p>
+        <div class="bar"></div>
+      </div>
+      <div class="tool-card">
+        <div><span class="idx">T.05</span><div class="role">POST</div><h3>Premiere Pro</h3></div>
+        <p>Final edit — transitions, sound design, captions, pacing, and colour grading.</p>
+        <div class="bar"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="timeline">
+    <div class="sec-head"><span class="sec-num">03</span><h2 class="sec-title reveal">The Workflow</h2><div class="sec-line"></div></div>
+    <div class="tl-wrap">
+      <div class="tl-track"><div class="tl-track-fill" id="tlFill"></div></div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:01:00</span>
+        <div class="tl-marker">01</div>
+        <h4>Research &amp; Concept</h4>
+        <p>Researched the product and developed the creative concept the whole film would be built around.</p>
+      </div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:04:12</span>
+        <div class="tl-marker">02</div>
+        <h4>Script &amp; Prompts</h4>
+        <p>Wrote the script and built detailed generation prompts using ChatGPT.</p>
+      </div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:09:08</span>
+        <div class="tl-marker">03</div>
+        <h4>Shot Planning</h4>
+        <p>Planned cinematic scenes and shot sequences with Flow AI.</p>
+      </div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:15:20</span>
+        <div class="tl-marker">04</div>
+        <h4>Character Generation</h4>
+        <p>Generated and maintained a consistent AI character across scenes using Seedance.</p>
+      </div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:22:04</span>
+        <div class="tl-marker">05</div>
+        <h4>Cinematic Sequencing</h4>
+        <p>Created the cinematic AI video sequences in Higgsfield AI.</p>
+      </div>
+
+      <div class="tl-step" data-step>
+        <span class="tl-time">00:00:29:16</span>
+        <div class="tl-marker">06</div>
+        <h4>Edit &amp; Grade</h4>
+        <p>Edited and polished the final film in Adobe Premiere Pro — transitions, music, sound design, captions, and colour grading.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="reel">
+    <div class="sec-head"><span class="sec-num">04</span><h2 class="sec-title reveal">Selected Work</h2><div class="sec-line"></div></div>
+    <p class="reel-intro reveal">Six spots from two collections — Pyrite and Dhan Yog — each run through the full pipeline: AI character, cinematic grade, sound design. Tap the speaker to hear the mix.</p>
+
+    <div class="reel-stack">
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">01</div>
+            <div class="reel-collection">PYRITE COLLECTION</div>
+            <h3>Raw Pyrite</h3>
+            <p>A raw pyrite hero shot built around texture and light — the stone framed like a lead actor before the product reveal.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:26</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/raw-pyrite.mp4" poster="videos/posters/raw-pyrite.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">02</div>
+            <div class="reel-collection">PYRITE COLLECTION</div>
+            <h3>Pyrite — Character Ad</h3>
+            <p>A consistent AI character carries the story across every cut, built to feel like a real face of the brand rather than a generated one.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:48</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/pyrite-character-ad.mp4" poster="videos/posters/pyrite-character-ad.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">03</div>
+            <div class="reel-collection">PYRITE COLLECTION</div>
+            <h3>Raw Pyrite Anklet</h3>
+            <p>Close, tactile product coverage of the anklet in motion — paced for a feed that scrolls fast and needs to stop on frame one.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:34</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/raw-pyrite-anklet.mp4" poster="videos/posters/raw-pyrite-anklet.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">04</div>
+            <div class="reel-collection">DHAN YOG COLLECTION</div>
+            <h3>Dhan Yog Bracelet</h3>
+            <p>A short, punchy cut introducing the bracelet through the character's world — built for the first three seconds to earn the next three.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:19</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/dhan-yog-bracelet.mp4" poster="videos/posters/dhan-yog-bracelet.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">05</div>
+            <div class="reel-collection">DHAN YOG COLLECTION</div>
+            <h3>Dhan Yog — Car Ad</h3>
+            <p>The luxury-car spot in the same universe — bigger scenes, a wider grade, and cinematic pacing that still lands in vertical.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:27</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/dhan-yog-car-ad.mp4" poster="videos/posters/dhan-yog-car-ad.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="reel-item-wrap">
+        <div class="reel-card">
+          <div class="reel-info">
+            <div class="reel-index">06</div>
+            <div class="reel-collection">DHAN YOG COLLECTION</div>
+            <h3>Dhan Yog Bracelet — AI Film</h3>
+            <p>The longest cut in the set — full arc, full score. Everything upstream, from prompt to grade, has to hold for the whole runtime.</p>
+            <div class="reel-meta">
+              <span><span class="rust-dot"></span>00:51</span>
+              <span><span class="rust-dot"></span>9:16 · SOCIAL</span>
+            </div>
+          </div>
+          <div class="phone-frame" data-video-card>
+            <div class="notch"></div>
+            <video src="videos/dhan-yog-bracelet-film.mp4" poster="videos/posters/dhan-yog-bracelet-film.jpg" muted loop playsinline preload="metadata"></video>
+            <button class="sound-btn" aria-label="Toggle sound">
+              <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/></svg>
+              <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="sec-head"><span class="sec-num">05</span><h2 class="sec-title reveal">Ready for the reel</h2><div class="sec-line"></div></div>
+    <h2 class="reveal">One workflow, six tools, one cinematic film — ready for your product.</h2>
+    <p class="reveal">Every project runs the same corrected pipeline: research, script, plan, cast, generate, grade.</p>
+    <a href="mailto:hello@correctai.studio" class="cta reveal">Start a Project →</a>
+  </section>
+
+  <footer>
+    <span>CORRECT AI © 2026</span>
+    <span>MODEL REEL — VIDEO WORKFLOW</span>
+  </footer>
+
+</main>
+
+<script>
+  // Scroll progress → scrubber + letterbox playhead
+  const railFill = document.getElementById('railFill');
+  const scrubCode = document.getElementById('scrubCode');
+  const tlFill = document.getElementById('tlFill');
+  const steps = document.querySelectorAll('[data-step]');
+  const clock = document.getElementById('clock');
+
+  function frameCode(totalSeconds){
+    const h = String(Math.floor(totalSeconds/3600)).padStart(2,'0');
+    const m = String(Math.floor((totalSeconds%3600)/60)).padStart(2,'0');
+    const s = String(Math.floor(totalSeconds%60)).padStart(2,'0');
+    const f = String(Math.floor((totalSeconds*24)%24)).padStart(2,'0');
+    return `${h}:${m}:${s}:${f}`;
+  }
+
+  function onScroll(){
+    const doc = document.documentElement;
+    const scrollTop = doc.scrollTop || document.body.scrollTop;
+    const scrollH = doc.scrollHeight - doc.clientHeight;
+    const pct = scrollH > 0 ? (scrollTop/scrollH) : 0;
+    railFill.style.width = (pct*100).toFixed(1) + '%';
+    scrubCode.textContent = 'SCROLL — ' + String(Math.round(pct*100)).padStart(3,'0') + '%';
+    clock.textContent = frameCode(pct*180);
+
+    // reveal elements
+    document.querySelectorAll('.reveal').forEach(el=>{
+      const r = el.getBoundingClientRect();
+      if(r.top < window.innerHeight*0.85){ el.classList.add('in'); }
+    });
+
+    // timeline steps
+    let activeCount = 0;
+    steps.forEach(step=>{
+      const r = step.getBoundingClientRect();
+      if(r.top < window.innerHeight*0.75){
+        step.classList.add('active');
+        activeCount++;
+      }
+    });
+    if(steps.length){
+      tlFill.style.height = (activeCount/steps.length*100).toFixed(1) + '%';
+    }
+  }
+
+  document.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // ---------- Reel: play in view, pause offscreen, single-mute toggle ----------
+  const frames = document.querySelectorAll('.phone-frame[data-video-card]');
+
+  const reelObserver = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      const video = entry.target.querySelector('video');
+      if(!video) return;
+      if(entry.isIntersecting){
+        video.play().catch(()=>{});
+      } else {
+        video.pause();
+      }
+    });
+  }, { threshold:0.4 });
+
+  frames.forEach(frame=>{
+    reelObserver.observe(frame);
+    const video = frame.querySelector('video');
+    const btn = frame.querySelector('.sound-btn');
+
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const goingUnmuted = video.muted;
+      // only one clip plays with sound at a time
+      frames.forEach(f=>{
+        const v = f.querySelector('video');
+        v.muted = true;
+        f.classList.remove('unmuted');
+      });
+      if(goingUnmuted){
+        video.muted = false;
+        frame.classList.add('unmuted');
+        video.play().catch(()=>{});
+      }
+    });
+  });
+</script>
+
+</body>
+</html>
